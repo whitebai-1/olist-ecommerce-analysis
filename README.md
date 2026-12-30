@@ -1,3 +1,5 @@
+**简体中文** | [English](README.en.md)
+
 # Olist 巴西电商多表交易数据分析
 
 > 从 9 张原始 CSV 到 MySQL 星型模型、12 个业务问题、RFM 与配送差评专题，再到 Power BI 与 Streamlit 看板的**端到端数据分析项目**。
