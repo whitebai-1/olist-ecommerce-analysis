@@ -18,7 +18,11 @@ Olist 巴西电商分析看板（Streamlit + Plotly）
 from __future__ import annotations
 
 import os
+import shutil
+import tempfile
+import zipfile
 from pathlib import Path
+from urllib.request import urlopen
 
 import numpy as np
 import pandas as pd
@@ -31,7 +35,74 @@ import streamlit as st
 # ----------------------------------------------------------------------------
 APP_DIR = Path(__file__).resolve().parent
 DEFAULT_DATA_DIR = APP_DIR.parent / "analysis" / "powerbi" / "data"
-DATA_DIR = Path(os.environ.get("OLIST_PBI_DATA", str(DEFAULT_DATA_DIR)))
+
+# 云端部署时仓库不含 CSV（.gitignore 精简策略），首次启动从 GitHub Release 数据包下载。
+# 本地若已由 09_powerbi_export.py 生成 CSV，则优先读本地，不会触发下载。
+DATA_URL = os.environ.get(
+    "OLIST_DATA_URL",
+    "https://github.com/whitebai-1/olist-ecommerce-analysis/releases/download/"
+    "dashboard-data-v1/olist-powerbi-data.zip",
+)
+REQUIRED_DATA_FILES = [
+    "fact_sales_orders.csv",
+    "fact_order_items.csv",
+    "dim_customer.csv",
+    "dim_product.csv",
+    "dim_seller.csv",
+    "dim_state_geo.csv",
+]
+
+
+def _has_required_csv(d: Path) -> bool:
+    return d.is_dir() and all((d / name).exists() for name in REQUIRED_DATA_FILES)
+
+
+def _locate_csv_dir(d: Path) -> Path | None:
+    """定位事实表所在目录，兼容压缩包内多嵌套一层文件夹的情况。"""
+    if _has_required_csv(d):
+        return d
+    hits = list(d.rglob("fact_sales_orders.csv")) if d.exists() else []
+    return hits[0].parent if hits else None
+
+
+def _download_data_bundle(url: str, target: Path) -> Path:
+    target.mkdir(parents=True, exist_ok=True)
+    zip_path = target.parent / f"{target.name}_download.zip"
+    with urlopen(url, timeout=180) as resp, open(zip_path, "wb") as f:
+        shutil.copyfileobj(resp, f)
+    with zipfile.ZipFile(zip_path) as zf:
+        target_resolved = target.resolve()
+        for member in zf.namelist():  # 防 zip-slip 路径穿越
+            dest = (target / member).resolve()
+            if not str(dest).startswith(str(target_resolved)):
+                raise RuntimeError(f"数据包中存在非法路径：{member}")
+        zf.extractall(target)
+    zip_path.unlink(missing_ok=True)
+    located = _locate_csv_dir(target)
+    if located is None:
+        raise FileNotFoundError("数据包解压后未找到 fact_sales_orders.csv")
+    return located
+
+
+def resolve_data_dir() -> Path:
+    """数据目录优先级：显式环境变量 → 仓库内置 CSV → 云端缓存（缺失则下载）。"""
+    env_dir = Path(os.environ["OLIST_PBI_DATA"]) if os.environ.get("OLIST_PBI_DATA") else None
+
+    if env_dir is not None:
+        located = _locate_csv_dir(env_dir)
+        if located is not None:
+            return located
+
+    located = _locate_csv_dir(DEFAULT_DATA_DIR)
+    if located is not None:
+        return located
+
+    cache_dir = Path(tempfile.gettempdir()) / "olist_dashboard_data"
+    located = _locate_csv_dir(cache_dir)
+    if located is not None:
+        return located
+
+    return _download_data_bundle(DATA_URL, env_dir if env_dir is not None else cache_dir)
 
 # 巴西各州中文译名（仅用于图表可读化；缺失时回退原缩写）
 STATE_CN = {
@@ -109,11 +180,16 @@ def load_data(data_dir: str):
 
 
 try:
+    with st.spinner("正在准备看板数据；云端首次启动需下载约 23MB 数据包，请稍候……"):
+        DATA_DIR = resolve_data_dir()
     DATA = load_data(str(DATA_DIR))
 except Exception as exc:  # noqa: BLE001
     st.error(f"数据加载失败：{exc}")
-    st.info("请确认 `analysis/powerbi/data/` 下的 CSV 已由 09_powerbi_export.py 生成，"
-            "或设置环境变量 OLIST_PBI_DATA 指向数据目录。")
+    st.info(
+        "本地运行请先执行 `python analysis/09_powerbi_export.py` 生成 "
+        "`analysis/powerbi/data/`；云端部署会自动从 GitHub Release 下载数据包。"
+        "也可用环境变量 OLIST_PBI_DATA 指定数据目录、OLIST_DATA_URL 覆盖下载地址。"
+    )
     st.stop()
 
 ORDERS = DATA["orders"]
