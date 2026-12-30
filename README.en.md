@@ -6,6 +6,11 @@ An end-to-end data analytics project: from 9 raw CSV tables to a MySQL star sche
 
 The data is the public Olist Brazilian E-Commerce dataset on Kaggle (anonymized orders from 2016-09 to 2018-10, about 99k orders and 113k order items).
 
+[![Streamlit App](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://whitebai-1-olist-ecommerce-analysis-dashboardapp-cncpmw.streamlit.app/)
+
+**🔗 Live interactive dashboard**: <https://whitebai-1-olist-ecommerce-analysis-dashboardapp-cncpmw.streamlit.app/>
+(The free instance may sleep when idle; the first visit can take 30–60 seconds to wake up and download the data bundle.)
+
 ---
 
 ## Highlights

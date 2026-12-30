@@ -2,6 +2,10 @@
 
 基于 Power BI 星型模型 CSV 的纯 Python 交互看板，**无需启动 MySQL**。
 
+> 🌐 **在线体验（免安装）**：<https://whitebai-1-olist-ecommerce-analysis-dashboardapp-cncpmw.streamlit.app/>
+>
+> 免费实例空闲后会休眠，首次打开约需 30–60 秒唤醒；云端没有提交 CSV，应用会在首次启动时自动从 GitHub Release（tag `dashboard-data-v1`）下载约 23MB 数据包并解压，无需手动操作。
+
 ## 一、启动方式
 
 ### 方式 1：双击启动（推荐）

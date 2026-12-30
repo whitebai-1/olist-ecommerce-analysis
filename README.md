@@ -6,6 +6,11 @@
 
 数据为巴西电商平台 Olist 2016-09 至 2018-10 的匿名订单数据（约 9.9 万笔订单、11.3 万条商品行），来自 Kaggle 公开数据集。
 
+[![Streamlit App](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://whitebai-1-olist-ecommerce-analysis-dashboardapp-cncpmw.streamlit.app/)
+
+**🔗 在线交互看板**：<https://whitebai-1-olist-ecommerce-analysis-dashboardapp-cncpmw.streamlit.app/>
+（免费实例空闲会休眠，首次打开约需 30–60 秒唤醒并自动下载数据包，无需安装任何环境。）
+
 ---
 
 ## 一、项目亮点
