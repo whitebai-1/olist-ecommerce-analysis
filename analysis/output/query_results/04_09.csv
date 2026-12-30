@@ -1,0 +1,6 @@
+﻿payment_type,orders_cnt,gmv,aov
+credit_card,72825,12102206.16,166.18
+boleto,19191,2769932.58,144.33
+voucher,2977,341951.91,114.86
+debit_card,1484,208371.12,140.41
+unknown,1,,

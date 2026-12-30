@@ -1,0 +1,12 @@
+{
+  "servers": {
+    "powerbi-authoring-local": {
+      "type": "stdio",
+      "command": "D:\\DataDev\\powerbi-authoring-mcp\\powerbi-modeling-mcp.exe",
+      "args": [
+        "--start"
+      ],
+      "env": {}
+    }
+  }
+}

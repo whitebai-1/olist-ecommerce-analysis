@@ -1,0 +1,43 @@
+[OK] 数据库 olist 已就绪
+[OK] 01_schema.sql 执行完成，10 张表已重建
+[LOAD] category_translation           73 行
+[LOAD] customers                  99,441 行
+[LOAD] sellers                     3,095 行
+[LOAD] geolocation_zip            19,015 行
+[LOAD] geolocation               738,332 行
+[LOAD] products                   32,951 行
+[LOAD] orders                     99,441 行
+[LOAD] order_items               112,650 行
+[LOAD] order_payments            103,886 行
+[LOAD] order_reviews             100,000 行
+
+== 行数校验（MySQL COUNT vs CSV） ==
+  OK  category_translation     mysql=      73 csv=      73
+  OK  customers                mysql=  99,441 csv=  99,441
+  OK  sellers                  mysql=   3,095 csv=   3,095
+  OK  geolocation_zip          mysql=  19,015 csv=  19,015
+  OK  geolocation              mysql= 738,332 csv= 738,332
+  OK  products                 mysql=  32,951 csv=  32,951
+  OK  orders                   mysql=  99,441 csv=  99,441
+  OK  order_items              mysql= 112,650 csv= 112,650
+  OK  order_payments           mysql= 103,886 csv= 103,886
+  OK  order_reviews            mysql= 100,000 csv= 100,000
+
+== 建立外键 ==
+  [OK] fk_orders_customer
+  [OK] fk_items_order
+  [OK] fk_items_product
+  [OK] fk_items_seller
+  [OK] fk_payments_order
+  [OK] fk_reviews_order
+  [OK] fk_products_category
+[OK] 共建立 7 个外键
+
+== olist 库外键清单 ==
+  order_items.fk_items_order -> orders
+  order_items.fk_items_product -> products
+  order_items.fk_items_seller -> sellers
+  order_payments.fk_payments_order -> orders
+  order_reviews.fk_reviews_order -> orders
+  orders.fk_orders_customer -> customers
+  products.fk_products_category -> category_translation

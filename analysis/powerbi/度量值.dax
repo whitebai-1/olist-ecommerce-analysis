@@ -1,0 +1,153 @@
+// =============================================================
+// Olist Power BI 度量值集合（复制到 Power BI 度量值公式栏）
+// 事实表：fact_sales_orders（订单级）、fact_order_items（商品行级）
+// 统一口径：有效成交 status = "delivered"；复购用 customer_unique_id。
+// =============================================================
+
+// ---------- 核心销售 ----------
+GMV :=
+CALCULATE (
+    SUM ( fact_sales_orders[gmv] ),
+    fact_sales_orders[status] = "delivered"
+)
+
+有效订单数 :=
+CALCULATE (
+    DISTINCTCOUNT ( fact_sales_orders[order_id] ),
+    fact_sales_orders[status] = "delivered"
+)
+
+AOV客单价 :=
+DIVIDE ( [GMV], [有效订单数] )
+
+客户数 :=
+CALCULATE (
+    DISTINCTCOUNT ( fact_sales_orders[customer_unique_id] ),
+    fact_sales_orders[status] = "delivered"
+)
+
+// ---------- 复购（按 customer_unique_id，在当前筛选上下文内判断 >=2 单） ----------
+复购客户数 :=
+SUMX (
+    VALUES ( fact_sales_orders[customer_unique_id] ),
+    VAR __orders =
+        CALCULATE (
+            DISTINCTCOUNT ( fact_sales_orders[order_id] ),
+            fact_sales_orders[status] = "delivered"
+        )
+    RETURN
+        IF ( __orders >= 2, 1, 0 )
+)
+
+复购率 :=
+DIVIDE ( [复购客户数], [客户数] )
+
+复购GMV :=
+SUMX (
+    VALUES ( fact_sales_orders[customer_unique_id] ),
+    VAR __orders =
+        CALCULATE (
+            DISTINCTCOUNT ( fact_sales_orders[order_id] ),
+            fact_sales_orders[status] = "delivered"
+        )
+    RETURN
+        IF (
+            __orders >= 2,
+            CALCULATE (
+                SUM ( fact_sales_orders[gmv] ),
+                fact_sales_orders[status] = "delivered"
+            )
+        )
+)
+
+复购GMV占比 :=
+DIVIDE ( [复购GMV], [GMV] )
+
+// ---------- 配送与评价 ----------
+平均配送天数 :=
+CALCULATE (
+    AVERAGE ( fact_sales_orders[delivery_days] ),
+    fact_sales_orders[status] = "delivered",
+    NOT ISBLANK ( fact_sales_orders[delivery_days] )
+)
+
+平均评分 :=
+CALCULATE (
+    AVERAGE ( fact_sales_orders[review_score] ),
+    fact_sales_orders[status] = "delivered",
+    fact_sales_orders[has_review] = 1
+)
+
+差评率 :=
+DIVIDE (
+    CALCULATE (
+        SUM ( fact_sales_orders[is_bad_review] ),
+        fact_sales_orders[status] = "delivered",
+        fact_sales_orders[has_review] = 1
+    ),
+    CALCULATE (
+        COUNTROWS ( fact_sales_orders ),
+        fact_sales_orders[status] = "delivered",
+        fact_sales_orders[has_review] = 1
+    )
+)
+
+延迟订单差评率 :=
+CALCULATE (
+    DIVIDE (
+        SUM ( fact_sales_orders[is_bad_review] ),
+        COUNTROWS ( fact_sales_orders )
+    ),
+    fact_sales_orders[status] = "delivered",
+    fact_sales_orders[has_review] = 1,
+    fact_sales_orders[delay_days] > 0
+)
+
+准时订单差评率 :=
+CALCULATE (
+    DIVIDE (
+        SUM ( fact_sales_orders[is_bad_review] ),
+        COUNTROWS ( fact_sales_orders )
+    ),
+    fact_sales_orders[status] = "delivered",
+    fact_sales_orders[has_review] = 1,
+    fact_sales_orders[delay_days] <= 0
+)
+
+// ---------- 商品/卖家口径（fact_order_items，金额=price+freight） ----------
+商品口径GMV :=
+CALCULATE (
+    SUM ( fact_order_items[item_gmv] ),
+    fact_order_items[status] = "delivered"
+)
+
+销售件数 :=
+CALCULATE (
+    COUNTROWS ( fact_order_items ),
+    fact_order_items[status] = "delivered"
+)
+
+// ---------- 取消 ----------
+总订单数 :=
+DISTINCTCOUNT ( fact_sales_orders[order_id] )
+
+取消订单数 :=
+CALCULATE (
+    DISTINCTCOUNT ( fact_sales_orders[order_id] ),
+    fact_sales_orders[status] = "canceled"
+)
+
+取消率 :=
+DIVIDE ( [取消订单数], [总订单数] )
+
+// ---------- 可选：DAX 日期表（若不使用导出的 dim_date.csv） ----------
+// 日期表 =
+// ADDCOLUMNS (
+//     CALENDAR ( DATE ( 2016, 9, 1 ), DATE ( 2018, 10, 31 ) ),
+//     "Year", YEAR ( [Date] ),
+//     "Quarter", "Q" & QUARTER ( [Date] ),
+//     "MonthNo", MONTH ( [Date] ),
+//     "MonthName", FORMAT ( [Date], "MMM" ),
+//     "YearMonth", FORMAT ( [Date], "YYYY-MM" ),
+//     "YearMonthSort", YEAR ( [Date] ) * 100 + MONTH ( [Date] )
+// )

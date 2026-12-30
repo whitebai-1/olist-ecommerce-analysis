@@ -1,0 +1,122 @@
+
+======================================================================
+[customers] olist_customers_dataset.csv  rows=99,441  cols=5
+columns: ['customer_id', 'customer_unique_id', 'customer_zip_code_prefix', 'customer_city', 'customer_state']
+missing: none
+duplicated_full_rows: 0
+
+======================================================================
+[geolocation] olist_geolocation_dataset.csv  rows=1,000,163  cols=5
+columns: ['geolocation_zip_code_prefix', 'geolocation_lat', 'geolocation_lng', 'geolocation_city', 'geolocation_state']
+missing: none
+duplicated_full_rows: 261831
+
+======================================================================
+[order_items] olist_order_items_dataset.csv  rows=112,650  cols=7
+columns: ['order_id', 'order_item_id', 'product_id', 'seller_id', 'shipping_limit_date', 'price', 'freight_value']
+missing: none
+duplicated_full_rows: 0
+
+======================================================================
+[payments] olist_order_payments_dataset.csv  rows=103,886  cols=5
+columns: ['order_id', 'payment_sequential', 'payment_type', 'payment_installments', 'payment_value']
+missing: none
+duplicated_full_rows: 0
+
+======================================================================
+[reviews] olist_order_reviews_dataset.csv  rows=100,000  cols=7
+columns: ['review_id', 'order_id', 'review_score', 'review_comment_title', 'review_comment_message', 'review_creation_date', 'review_answer_timestamp']
+missing: {'review_comment_title': 88285, 'review_comment_message': 58247}
+duplicated_full_rows: 0
+
+======================================================================
+[orders] olist_orders_dataset.csv  rows=99,441  cols=8
+columns: ['order_id', 'customer_id', 'order_status', 'order_purchase_timestamp', 'order_approved_at', 'order_delivered_carrier_date', 'order_delivered_customer_date', 'order_estimated_delivery_date']
+missing: {'order_approved_at': 160, 'order_delivered_carrier_date': 1783, 'order_delivered_customer_date': 2965}
+duplicated_full_rows: 0
+
+======================================================================
+[products] olist_products_dataset.csv  rows=32,951  cols=9
+columns: ['product_id', 'product_category_name', 'product_name_lenght', 'product_description_lenght', 'product_photos_qty', 'product_weight_g', 'product_length_cm', 'product_height_cm', 'product_width_cm']
+missing: {'product_category_name': 610, 'product_name_lenght': 610, 'product_description_lenght': 610, 'product_photos_qty': 610, 'product_weight_g': 2, 'product_length_cm': 2, 'product_height_cm': 2, 'product_width_cm': 2}
+duplicated_full_rows: 0
+
+======================================================================
+[sellers] olist_sellers_dataset.csv  rows=3,095  cols=4
+columns: ['seller_id', 'seller_zip_code_prefix', 'seller_city', 'seller_state']
+missing: none
+duplicated_full_rows: 0
+
+======================================================================
+[category_translation] product_category_name_translation.csv  rows=71  cols=2
+columns: ['product_category_name', 'product_category_name_english']
+missing: none
+duplicated_full_rows: 0
+
+######################################################################
+# 主键/唯一键核查
+  customers.customer_id: {'rows': 99441, 'distinct': 99441, 'nulls': 0, 'dup_keys': 0}
+  customers.customer_unique_id: {'rows': 99441, 'distinct': 96096, 'nulls': 0, 'dup_keys': 3345}
+  orders.order_id: {'rows': 99441, 'distinct': 99441, 'nulls': 0, 'dup_keys': 0}
+  products.product_id: {'rows': 32951, 'distinct': 32951, 'nulls': 0, 'dup_keys': 0}
+  sellers.seller_id: {'rows': 3095, 'distinct': 3095, 'nulls': 0, 'dup_keys': 0}
+  reviews.review_id: {'rows': 100000, 'distinct': 99173, 'nulls': 0, 'dup_keys': 827}
+  reviews.order_id: {'rows': 100000, 'distinct': 99441, 'nulls': 0, 'dup_keys': 559}
+  payments.(order_id,payment_sequential): {'rows': 103886, 'distinct': 103886, 'dup_keys': 0}
+  items.(order_id,order_item_id): {'rows': 112650, 'distinct': 112650, 'dup_keys': 0}
+  translation.product_category_name: {'rows': 71, 'distinct': 71, 'nulls': 0, 'dup_keys': 0}
+  geolocation.geolocation_zip_code_prefix: {'rows': 1000163, 'distinct': 19015, 'nulls': 0, 'dup_keys': 981148}
+
+######################################################################
+# 订单状态分布
+order_status
+delivered      96478
+shipped         1107
+canceled         625
+unavailable      609
+invoiced         314
+processing       301
+created            5
+approved           2
+
+# 评价分数分布
+review_score
+1    11858
+2     3235
+3     8287
+4    19200
+5    57420
+
+# 支付方式分布
+payment_type
+credit_card    76795
+boleto         19784
+voucher         5775
+debit_card      1529
+not_defined        3
+
+# 时间范围（order_purchase_timestamp）
+min: 2016-09-04 21:15:19  max: 2018-10-17 17:30:18  parse_null: 0
+已送达订单配送天数: n=96478 mean=12.56 median=10.22 p90=23.10 max=209.63 缺失送达时间=8
+
+######################################################################
+# 外键孤儿检查（子表键不在父表中的数量）
+  orders.customer_id -> customers.customer_id: orphan=0
+  order_items.order_id -> orders.order_id: orphan=0
+  order_items.product_id -> products.product_id: orphan=0
+  order_items.seller_id -> sellers.seller_id: orphan=0
+  payments.order_id -> orders.order_id: orphan=0
+  reviews.order_id -> orders.order_id: orphan=0
+  products.category 为空=610; 非空但无英文翻译=13
+  customers zip 不在 geolocation: 278 / 99,441
+  sellers   zip 不在 geolocation: 7 / 3,095
+
+# 金额异常（<=0 或缺失）
+  order_items.price: <=0 数量=0, 缺失/非数值=0, 合计=13,591,643.70
+  order_items.freight_value: <=0 数量=383, 缺失/非数值=0, 合计=2,251,909.54
+  payments.payment_value: <=0 数量=9, 缺失/非数值=0, 合计=16,008,872.12
+
+# GMV 口径对比（delivered）
+  order_items(price+freight) = 15,419,773.75
+  payments.payment_value     = 15,422,461.77
+  差异 = 2,688.02（分期/抹零/券等导致，建议主口径用 payments，items 用于品类/卖家拆解）
